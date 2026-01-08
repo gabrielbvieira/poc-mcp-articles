@@ -116,7 +116,6 @@ class IndexIngestView(APIView):
 
         for doc in qs:
             try:
-                # Clear previous chunks for idempotency if re-processing
                 Chunk.objects.filter(document=doc).delete()
 
                 extracted_pages = DocumentTextExtractor.extract(doc)
@@ -144,7 +143,7 @@ class IndexIngestView(APIView):
                 doc.save(update_fields=["status"])
                 processed_documents += 1
 
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 skipped_documents += 1
                 errors.append(
                     f"doc_id={doc.id} title={doc.title} error={type(exc).__name__}: {exc}"
@@ -188,7 +187,6 @@ class SearchView(APIView):
         manager = VectorIndexManager()
         results = manager.search(query=query, top_k=top_k)
 
-        # Fetch chunk data preserving the FAISS order
         chunk_map = {
             c.id: c
             for c in Chunk.objects.select_related("document").filter(
